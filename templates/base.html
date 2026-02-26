@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Portfolio Manager{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<div class="wrapper d-flex">
+
+  <!-- Sidebar -->
+  <nav class="sidebar d-flex flex-column">
+    <div class="sidebar-header">
+      <i class="bi bi-graph-up-arrow"></i>
+      <span>Portfolio<br><small>Manager</small></span>
+    </div>
+    <ul class="nav flex-column px-2 flex-grow-1">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+           href="{{ url_for('dashboard') }}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if 'position' in (request.endpoint or '') %}active{% endif %}"
+           href="{{ url_for('positions') }}">
+          <i class="bi bi-table"></i> Positionen
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}"
+           href="{{ url_for('reports') }}">
+          <i class="bi bi-file-earmark-bar-graph"></i> Reports
+        </a>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="text-muted small mb-2">
+        <i class="bi bi-clock me-1"></i>
+        <span id="update-time">--:--</span>
+      </div>
+      <button class="btn btn-sm btn-outline-success w-100" onclick="refreshPrices()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Preise aktualisieren
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main-content flex-grow-1 d-flex flex-column">
+
+    <!-- Topbar -->
+    <header class="topbar d-flex align-items-center justify-content-between px-4">
+      <h5 class="mb-0 fw-semibold">{% block page_title %}{% endblock %}</h5>
+      <div class="d-flex gap-2 align-items-center">
+        <span class="badge bg-secondary" id="price-status">Live</span>
+        <a href="{{ url_for('add_position') }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-plus-lg me-1"></i>Position
+        </a>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content px-4 py-3 flex-grow-1">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% elif category == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  document.getElementById('update-time').textContent =
+    new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+
+  function refreshPrices() {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Laden...';
+    fetch('/api/refresh')
+      .then(() => location.reload())
+      .catch(() => { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Preise aktualisieren'; });
+  }
+
+  // Zahlen formatieren
+  function fmt(n, decimals = 2) {
+    return n.toLocaleString('de-DE', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

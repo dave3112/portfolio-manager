@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Portfolio Manager{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+{% if not portfolio %}
+<div class="card border-0 shadow-sm text-center py-5 mt-3">
+  <div class="card-body">
+    <i class="bi bi-bar-chart-line display-1 text-muted mb-3 d-block"></i>
+    <h4 class="fw-semibold">Noch keine Positionen vorhanden</h4>
+    <p class="text-muted mb-4">Fuege deine ersten Positionen hinzu oder lade Demo-Daten.</p>
+    <div class="d-flex gap-2 justify-content-center">
+      <a href="{{ url_for('add_position') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Position hinzufuegen
+      </a>
+      <a href="{{ url_for('add_demo_data') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-database me-1"></i>Demo-Daten laden
+      </a>
+    </div>
+  </div>
+</div>
+{% else %}
+
+<!-- KPI-Karten -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small">Gesamtportfoliowert</span>
+          <span class="kpi-icon bg-primary-subtle"><i class="bi bi-wallet2 text-primary"></i></span>
+        </div>
+        <div class="kpi-value">${{ "%.2f"|format(total_value) }}</div>
+        <small class="text-muted">{{ num_positions }} Position(en)</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small">Einstandswert</span>
+          <span class="kpi-icon bg-secondary-subtle"><i class="bi bi-cash-stack text-secondary"></i></span>
+        </div>
+        <div class="kpi-value">${{ "%.2f"|format(total_cost) }}</div>
+        <small class="text-muted">Investiertes Kapital</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small">Gesamtgewinn / -verlust</span>
+          <span class="kpi-icon {% if total_pnl >= 0 %}bg-success-subtle{% else %}bg-danger-subtle{% endif %}">
+            <i class="bi bi-{% if total_pnl >= 0 %}trending-up text-success{% else %}trending-down text-danger{% endif %}"></i>
+          </span>
+        </div>
+        <div class="kpi-value {% if total_pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if total_pnl >= 0 %}+{% endif %}${{ "%.2f"|format(total_pnl) }}
+        </div>
+        <small class="{% if total_pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if total_pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(total_pnl_pct) }}%
+        </small>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small">Schnellzugriff</span>
+          <span class="kpi-icon bg-info-subtle"><i class="bi bi-lightning-charge text-info"></i></span>
+        </div>
+        <div class="d-flex flex-column gap-1 mt-1">
+          <a href="{{ url_for('export_excel') }}" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>Excel Export
+          </a>
+          <a href="{{ url_for('export_pdf') }}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-file-earmark-pdf me-1"></i>PDF Export
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="card-title text-muted mb-3">
+          <i class="bi bi-pie-chart me-1"></i>Allokation nach Asset-Typ
+        </h6>
+        <div style="position: relative; height: 240px;">
+          <canvas id="chartType"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="card-title text-muted mb-3">
+          <i class="bi bi-building me-1"></i>Allokation nach Broker
+        </h6>
+        <div style="position: relative; height: 240px;">
+          <canvas id="chartBroker"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Positionen -->
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="card-title text-muted mb-0">
+        <i class="bi bi-star me-1"></i>Top Positionen
+      </h6>
+      <a href="{{ url_for('positions') }}" class="btn btn-sm btn-link text-decoration-none">
+        Alle anzeigen <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Name</th>
+            <th>Typ</th>
+            <th class="text-end">Aktueller Kurs</th>
+            <th class="text-end">Marktwert</th>
+            <th class="text-end">G&V</th>
+            <th class="text-end">G&V %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pos in top_positions %}
+          <tr>
+            <td>
+              <strong>{{ pos.name }}</strong>
+              <br><small class="text-muted">{{ pos.ticker }}</small>
+            </td>
+            <td>
+              <span class="badge asset-badge-{{ pos.asset_type | lower | replace(' ', '-') }}">
+                {{ pos.asset_type }}
+              </span>
+            </td>
+            <td class="text-end">
+              {% if pos.current_price %}
+                ${{ "%.2f"|format(pos.current_price) }}
+              {% else %}
+                <span class="text-muted">N/A</span>
+              {% endif %}
+            </td>
+            <td class="text-end fw-semibold">${{ "%.2f"|format(pos.market_value) }}</td>
+            <td class="text-end {% if pos.pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if pos.pnl >= 0 %}+{% endif %}${{ "%.2f"|format(pos.pnl) }}
+            </td>
+            <td class="text-end {% if pos.pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if pos.pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(pos.pnl_pct) }}%
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS = ['#0f3460','#16213e','#e94560','#533483','#2d6a4f','#f4a261'];
+
+function makeChart(id, labels, values, type = 'doughnut') {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: type,
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        backgroundColor: COLORS,
+        borderWidth: 2,
+        borderColor: '#fff',
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { padding: 15, font: { size: 12 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: $${ctx.raw.toLocaleString('de-DE', {minimumFractionDigits: 2})}`,
+          }
+        }
+      }
+    }
+  });
+}
+
+const byType   = {{ allocation_by_type | safe }};
+const byBroker = {{ allocation_by_broker | safe }};
+
+makeChart('chartType',   Object.keys(byType),   Object.values(byType));
+makeChart('chartBroker', Object.keys(byBroker), Object.values(byBroker));
+</script>
+{% endblock %}

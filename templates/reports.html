@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Reports – Portfolio Manager{% endblock %}
+{% block page_title %}Reports & Export{% endblock %}
+
+{% block content %}
+
+<!-- Export Buttons -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="card-title mb-3"><i class="bi bi-download me-1"></i>Export</h6>
+    <p class="text-muted small mb-3">Exportiere dein Portfolio als Excel- oder PDF-Datei.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('export_excel') }}" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel me-2"></i>Excel (.xlsx) herunterladen
+      </a>
+      <a href="{{ url_for('export_pdf') }}" class="btn btn-danger">
+        <i class="bi bi-file-earmark-pdf me-2"></i>PDF herunterladen
+      </a>
+    </div>
+  </div>
+</div>
+
+{% if not portfolio %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>Keine Positionsdaten vorhanden.
+</div>
+{% else %}
+
+<!-- Zusammenfassung -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="card-title mb-3"><i class="bi bi-clipboard-data me-1"></i>Portfolio-Zusammenfassung</h6>
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr>
+              <td class="text-muted">Stand</td>
+              <td class="fw-semibold">{{ now.strftime('%d.%m.%Y %H:%M') }} Uhr</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Gesamtportfoliowert</td>
+              <td class="fw-semibold">${{ "%.2f"|format(total_value) }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Einstandswert (Gesamt)</td>
+              <td>${{ "%.2f"|format(total_cost) }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Gesamtgewinn/-verlust</td>
+              <td class="fw-semibold {% if total_pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if total_pnl >= 0 %}+{% endif %}${{ "%.2f"|format(total_pnl) }}
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">G&V in %</td>
+              <td class="{% if total_pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if total_pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(total_pnl_pct) }}%
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">Anzahl Positionen</td>
+              <td>{{ portfolio|length }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="card-title mb-3"><i class="bi bi-trophy me-1"></i>Performance-Highlights</h6>
+        {% if best %}
+        <div class="mb-3">
+          <small class="text-muted d-block mb-1">Beste Position</small>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success fs-6"><i class="bi bi-arrow-up"></i></span>
+            <div>
+              <strong>{{ best.name }}</strong>
+              <span class="text-success ms-2">+{{ "%.2f"|format(best.pnl_pct) }}%</span>
+              <br><small class="text-muted">+${{ "%.2f"|format(best.pnl) }}</small>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% if worst %}
+        <div>
+          <small class="text-muted d-block mb-1">Schlechteste Position</small>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-danger fs-6"><i class="bi bi-arrow-down"></i></span>
+            <div>
+              <strong>{{ worst.name }}</strong>
+              <span class="text-danger ms-2">{{ "%.2f"|format(worst.pnl_pct) }}%</span>
+              <br><small class="text-muted">${{ "%.2f"|format(worst.pnl) }}</small>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detailtabelle -->
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <h6 class="card-title mb-3"><i class="bi bi-list-ul me-1"></i>Alle Positionen im Detail</h6>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Name</th>
+            <th>Ticker</th>
+            <th>Typ</th>
+            <th class="text-end">Menge</th>
+            <th class="text-end">Einstand</th>
+            <th class="text-end">Akt. Kurs</th>
+            <th class="text-end">Einstandswert</th>
+            <th class="text-end">Marktwert</th>
+            <th class="text-end">G&V</th>
+            <th class="text-end">G&V %</th>
+            <th>Broker</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pos in portfolio %}
+          <tr>
+            <td><strong>{{ pos.name }}</strong></td>
+            <td><code>{{ pos.ticker }}</code></td>
+            <td>
+              <span class="badge asset-badge-{{ pos.asset_type | lower | replace(' ', '-') }}">
+                {{ pos.asset_type }}
+              </span>
+            </td>
+            <td class="text-end">{{ "%.4f"|format(pos.quantity) }}</td>
+            <td class="text-end">${{ "%.2f"|format(pos.avg_buy_price) }}</td>
+            <td class="text-end">
+              {% if pos.current_price %}${{ "%.2f"|format(pos.current_price) }}{% else %}<span class="text-muted">N/A</span>{% endif %}
+            </td>
+            <td class="text-end">${{ "%.2f"|format(pos.cost_basis) }}</td>
+            <td class="text-end fw-semibold">${{ "%.2f"|format(pos.market_value) }}</td>
+            <td class="text-end {% if pos.pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if pos.pnl >= 0 %}+{% endif %}${{ "%.2f"|format(pos.pnl) }}
+            </td>
+            <td class="text-end {% if pos.pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if pos.pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(pos.pnl_pct) }}%
+            </td>
+            <td><small>{{ pos.broker or '–' }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="table-light fw-bold">
+          <tr>
+            <td colspan="6">GESAMT</td>
+            <td class="text-end">${{ "%.2f"|format(total_cost) }}</td>
+            <td class="text-end">${{ "%.2f"|format(total_value) }}</td>
+            <td class="text-end {% if total_pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if total_pnl >= 0 %}+{% endif %}${{ "%.2f"|format(total_pnl) }}
+            </td>
+            <td class="text-end {% if total_pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if total_pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(total_pnl_pct) }}%
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

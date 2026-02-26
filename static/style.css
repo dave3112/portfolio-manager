@@ -1,0 +1,266 @@
+/* ===== Portfolio Manager – Custom Styles ===== */
+
+:root {
+  --sidebar-width: 230px;
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #3b82f6;
+  --topbar-bg: #ffffff;
+  --body-bg: #f1f5f9;
+  --card-radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--body-bg);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: var(--sidebar-width);
+  min-height: 100vh;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  font-weight: 700;
+  font-size: 15px;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+
+.sidebar-header .bi {
+  font-size: 26px;
+  color: var(--sidebar-active);
+  flex-shrink: 0;
+}
+
+.sidebar-header small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--sidebar-text);
+}
+
+.sidebar .nav-link {
+  color: var(--sidebar-text);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  transition: background .15s, color .15s;
+}
+
+.sidebar .nav-link:hover {
+  background: rgba(255,255,255,.07);
+  color: #f8fafc;
+}
+
+.sidebar .nav-link.active {
+  background: var(--sidebar-active);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sidebar .nav-link .bi {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+
+/* ===== Main Content ===== */
+.main-content {
+  min-width: 0;
+  background: var(--body-bg);
+}
+
+/* ===== Topbar ===== */
+.topbar {
+  background: var(--topbar-bg);
+  border-bottom: 1px solid #e2e8f0;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+/* ===== Content Area ===== */
+.content {
+  max-width: 1400px;
+}
+
+/* ===== Cards ===== */
+.card {
+  border-radius: var(--card-radius) !important;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ===== KPI Cards ===== */
+.kpi-card .card-body {
+  padding: 20px;
+}
+
+.kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 4px 0;
+}
+
+/* ===== Tables ===== */
+.table {
+  font-size: 13.5px;
+}
+
+.table thead th {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  border-bottom-width: 1px;
+  white-space: nowrap;
+}
+
+.table-dark thead th {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.table tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* ===== Asset Type Badges ===== */
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.asset-badge-aktie {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.asset-badge-rohstoff {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.asset-badge-krypto {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.asset-badge-sonstige {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* ===== Buttons ===== */
+.btn {
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.btn-xs {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 5px;
+}
+
+.btn-primary {
+  background: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.btn-primary:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+/* ===== Alerts ===== */
+.alert {
+  border-radius: 10px;
+  border: none;
+  font-size: 13.5px;
+}
+
+/* ===== Forms ===== */
+.form-control, .form-select {
+  border-radius: 8px;
+  border-color: #cbd5e1;
+  font-size: 14px;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+}
+
+.form-label {
+  font-size: 13px;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+/* ===== Colors ===== */
+.text-success { color: #059669 !important; }
+.text-danger  { color: #dc2626 !important; }
+.bg-success   { background-color: #059669 !important; }
+.bg-danger    { background-color: #dc2626 !important; }
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 60px;
+  }
+  .sidebar-header span,
+  .sidebar .nav-link span:not(.bi),
+  .sidebar-footer .btn-sm { display: none; }
+  .sidebar-header .bi { font-size: 20px; }
+  .sidebar .nav-link { justify-content: center; padding: 10px; }
+}

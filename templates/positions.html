@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Positionen – Portfolio Manager{% endblock %}
+{% block page_title %}Positionen{% endblock %}
+
+{% block content %}
+
+<!-- Zusammenfassung -->
+<div class="row g-3 mb-4">
+  <div class="col-auto">
+    <div class="card border-0 shadow-sm px-4 py-3">
+      <small class="text-muted">Gesamtwert</small>
+      <div class="fw-bold fs-5">${{ "%.2f"|format(total_value) }}</div>
+    </div>
+  </div>
+  <div class="col-auto">
+    <div class="card border-0 shadow-sm px-4 py-3">
+      <small class="text-muted">Gesamtgewinn/-verlust</small>
+      <div class="fw-bold fs-5 {% if total_pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+        {% if total_pnl >= 0 %}+{% endif %}${{ "%.2f"|format(total_pnl) }}
+      </div>
+    </div>
+  </div>
+  <div class="col-auto ms-auto d-flex align-items-center gap-2">
+    <a href="{{ url_for('export_excel') }}" class="btn btn-outline-success btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel
+    </a>
+    <a href="{{ url_for('export_pdf') }}" class="btn btn-outline-danger btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+    </a>
+    <a href="{{ url_for('add_position') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>Position
+    </a>
+  </div>
+</div>
+
+{% if not portfolio %}
+<div class="card border-0 shadow-sm text-center py-5">
+  <div class="card-body">
+    <i class="bi bi-inbox display-3 text-muted mb-3 d-block"></i>
+    <h5>Noch keine Positionen</h5>
+    <p class="text-muted">Fuege deine erste Position hinzu.</p>
+    <a href="{{ url_for('add_position') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg me-1"></i>Position hinzufuegen
+    </a>
+  </div>
+</div>
+{% else %}
+
+<!-- Filter -->
+<div class="d-flex gap-2 mb-3">
+  <input type="text" id="search" class="form-control form-control-sm w-auto" placeholder="Suchen...">
+  <select id="filter-type" class="form-select form-select-sm w-auto">
+    <option value="">Alle Typen</option>
+    <option value="Aktie">Aktien</option>
+    <option value="Rohstoff">Rohstoffe</option>
+    <option value="Krypto">Krypto</option>
+  </select>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="positions-table">
+        <thead class="table-dark">
+          <tr>
+            <th>Name / Ticker</th>
+            <th>Typ</th>
+            <th class="text-end">Menge</th>
+            <th class="text-end">Einstand</th>
+            <th class="text-end">Akt. Kurs</th>
+            <th class="text-end">Marktwert</th>
+            <th class="text-end">G&V</th>
+            <th class="text-end">G&V %</th>
+            <th>Broker</th>
+            <th class="text-center">Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pos in portfolio %}
+          <tr data-type="{{ pos.asset_type }}" data-name="{{ pos.name | lower }} {{ pos.ticker | lower }}">
+            <td>
+              <strong>{{ pos.name }}</strong>
+              <br><code class="text-muted small">{{ pos.ticker }}</code>
+              {% if pos.notes %}
+              <br><small class="text-muted">{{ pos.notes[:50] }}{% if pos.notes|length > 50 %}...{% endif %}</small>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge asset-badge-{{ pos.asset_type | lower | replace(' ', '-') }}">
+                {{ pos.asset_type }}
+              </span>
+            </td>
+            <td class="text-end">{{ "%.4f"|format(pos.quantity) }}</td>
+            <td class="text-end">${{ "%.2f"|format(pos.avg_buy_price) }}</td>
+            <td class="text-end">
+              {% if pos.current_price %}
+                ${{ "%.2f"|format(pos.current_price) }}
+                <br><small class="text-muted">{{ pos.currency }}</small>
+              {% else %}
+                <span class="badge bg-warning text-dark">N/A</span>
+              {% endif %}
+            </td>
+            <td class="text-end fw-semibold">${{ "%.2f"|format(pos.market_value) }}</td>
+            <td class="text-end fw-semibold {% if pos.pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+              {% if pos.pnl >= 0 %}+{% endif %}${{ "%.2f"|format(pos.pnl) }}
+            </td>
+            <td class="text-end {% if pos.pnl_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+              <span class="badge {% if pos.pnl_pct >= 0 %}bg-success{% else %}bg-danger{% endif %}">
+                {% if pos.pnl_pct >= 0 %}+{% endif %}{{ "%.2f"|format(pos.pnl_pct) }}%
+              </span>
+            </td>
+            <td><small>{{ pos.broker or '–' }}</small></td>
+            <td class="text-center">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('edit_position', pos_id=pos.id) }}"
+                   class="btn btn-sm btn-outline-primary" title="Bearbeiten">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="POST" action="{{ url_for('delete_position', pos_id=pos.id) }}"
+                      onsubmit="return confirm('Position &quot;{{ pos.name }}&quot; wirklich loeschen?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Loeschen">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const search = document.getElementById('search');
+  const filterType = document.getElementById('filter-type');
+
+  function applyFilter() {
+    const q = search.value.toLowerCase();
+    const t = filterType.value;
+    document.querySelectorAll('#positions-table tbody tr').forEach(row => {
+      const name = row.dataset.name || '';
+      const type = row.dataset.type || '';
+      const matchName = name.includes(q);
+      const matchType = !t || type === t;
+      row.style.display = matchName && matchType ? '' : 'none';
+    });
+  }
+
+  if (search) search.addEventListener('input', applyFilter);
+  if (filterType) filterType.addEventListener('change', applyFilter);
+</script>
+{% endblock %}

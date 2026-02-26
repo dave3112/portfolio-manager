@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Position {{ action }} – Portfolio Manager{% endblock %}
+{% block page_title %}Position {{ action }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <form method="POST">
+          <div class="row g-3">
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control"
+                     placeholder="z.B. Apple Inc." required
+                     value="{{ position.name if position else '' }}">
+              <div class="form-text">Vollstaendiger Name des Assets</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Yahoo Finance Ticker <span class="text-danger">*</span></label>
+              <input type="text" name="ticker" class="form-control text-uppercase"
+                     placeholder="z.B. AAPL" required
+                     value="{{ position.ticker if position else '' }}">
+              <div class="form-text">
+                Aktien: AAPL, SAP.DE &nbsp;|&nbsp;
+                Gold: GC=F &nbsp;|&nbsp;
+                Silber: SI=F &nbsp;|&nbsp;
+                BTC: BTC-USD
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Asset-Typ <span class="text-danger">*</span></label>
+              <select name="asset_type" class="form-select" required>
+                {% set selected_type = position.asset_type if position else '' %}
+                <option value="">Bitte waehlen...</option>
+                <option value="Aktie"    {% if selected_type == 'Aktie'    %}selected{% endif %}>Aktie</option>
+                <option value="Rohstoff" {% if selected_type == 'Rohstoff' %}selected{% endif %}>Rohstoff / Edelmetall</option>
+                <option value="Krypto"   {% if selected_type == 'Krypto'   %}selected{% endif %}>Krypto</option>
+                <option value="Sonstige" {% if selected_type == 'Sonstige' %}selected{% endif %}>Sonstige</option>
+              </select>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Menge / Stueckzahl <span class="text-danger">*</span></label>
+              <input type="text" name="quantity" class="form-control"
+                     placeholder="z.B. 100 oder 0.5" required
+                     value="{{ position.quantity if position else '' }}">
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Einstandspreis (je Einheit) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="text" name="avg_buy_price" class="form-control"
+                       placeholder="z.B. 150.00" required
+                       value="{{ position.avg_buy_price if position else '' }}">
+              </div>
+              <div class="form-text">Durchschnittlicher Kaufpreis pro Einheit</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Waehrung</label>
+              <select name="currency" class="form-select">
+                {% set cur = position.currency if position else 'USD' %}
+                <option value="USD" {% if cur == 'USD' %}selected{% endif %}>USD – US Dollar</option>
+                <option value="EUR" {% if cur == 'EUR' %}selected{% endif %}>EUR – Euro</option>
+                <option value="GBP" {% if cur == 'GBP' %}selected{% endif %}>GBP – British Pound</option>
+                <option value="CHF" {% if cur == 'CHF' %}selected{% endif %}>CHF – Schweizer Franken</option>
+              </select>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Broker / Verwahrort</label>
+              <input type="text" name="broker" class="form-control"
+                     placeholder="z.B. Interactive Brokers, Physisch..."
+                     value="{{ position.broker if position else '' }}">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Notizen</label>
+              <textarea name="notes" class="form-control" rows="2"
+                        placeholder="Optionale Anmerkungen...">{{ position.notes if position else '' }}</textarea>
+            </div>
+
+            <!-- Ticker-Vorschlaege -->
+            <div class="col-12">
+              <div class="card bg-light border-0">
+                <div class="card-body py-2">
+                  <small class="fw-semibold text-muted">
+                    <i class="bi bi-lightbulb me-1"></i>Haeufige Ticker:
+                  </small>
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    {% for t in [('AAPL','Apple'),('MSFT','Microsoft'),('SAP.DE','SAP'),('GC=F','Gold'),('SI=F','Silber'),('CL=F','Roehl'),('BTC-USD','Bitcoin'),('ETH-USD','Ethereum')] %}
+                    <button type="button" class="btn btn-xs btn-outline-secondary"
+                            onclick="document.querySelector('[name=ticker]').value='{{ t[0] }}'">
+                      {{ t[1] }} <code>{{ t[0] }}</code>
+                    </button>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <hr class="my-4">
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Speichern
+            </button>
+            <a href="{{ url_for('positions') }}" class="btn btn-outline-secondary">
+              Abbrechen
+            </a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Ticker immer gross schreiben
+  const tickerInput = document.querySelector('[name=ticker]');
+  if (tickerInput) {
+    tickerInput.addEventListener('input', () => {
+      const pos = tickerInput.selectionStart;
+      tickerInput.value = tickerInput.value.toUpperCase();
+      tickerInput.setSelectionRange(pos, pos);
+    });
+  }
+</script>
+{% endblock %}
